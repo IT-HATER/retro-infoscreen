@@ -9,7 +9,6 @@ import zoneinfo
 
 import requests
 
-from . import demo
 from .modules import homework, timetable, transit, weather
 
 log = logging.getLogger("infoscreen.fetcher")
@@ -34,8 +33,8 @@ def now() -> dt.datetime:
 
 
 class Fetcher:
-    def __init__(self, config: dict, settings, demo_mode: bool = False, session=None):
-        self.config, self.settings, self.demo = config, settings, demo_mode
+    def __init__(self, config: dict, settings, session=None):
+        self.config, self.settings = config, settings
         self.session = session or requests.Session()
         self.session.headers.setdefault("User-Agent", "retro-infoscreen/1.0")
         self.cache: dict[str, dict] = {}
@@ -45,9 +44,9 @@ class Fetcher:
     def refresh(self, mid: str) -> dict:
         t = now()
         try:
-            source = demo.SOURCES[mid] if self.demo else lambda t, s: MODULES[mid].fetch(self.session, self.config, s, t)
-            entry = {"state": "ok", "data": source(t, self.settings.get()), "updated": t.isoformat(), "error": ""}
-            wait = 15 if self.demo else MODULES[mid].INTERVAL
+            data = MODULES[mid].fetch(self.session, self.config, self.settings.get(), t)
+            entry = {"state": "ok", "data": data, "updated": t.isoformat(), "error": ""}
+            wait = MODULES[mid].INTERVAL
         except Exception as exc:  # noqa: BLE001 - one broken source must never stop the others
             kind = type(exc).__name__
             old = self.cache.get(mid, {})

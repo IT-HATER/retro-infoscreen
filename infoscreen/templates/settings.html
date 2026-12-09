@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}">
 </head>
 <body>
-<header class="bar"><span>&gt; infoscreen // einstellungen<span class="cur">█</span></span>{% if demo %}<span class="demo">DEMO-MODUS</span>{% endif %}</header>
+<header class="bar"><span>&gt; infoscreen // einstellungen<span class="cur">█</span></span></header>
 
 <main>
   <section class="win">
@@ -18,27 +18,6 @@
     <div class="wb">
       <p class="hint">Was soll der Bildschirm zeigen, und in welcher Reihenfolge? Bis zu vier Fenster passen drauf.</p>
       <ul id="modules" class="mods"></ul>
-    </div>
-  </section>
-
-  <section class="win">
-    <div class="tb"><i></i><span>OPTIONEN</span></div>
-    <div class="wb form">
-      <label>Abfahrten pro Linie
-        <select id="maxdep"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-      </label>
-      <label>Stundenplan zeigt ab dieser Uhrzeit schon den nächsten Schultag
-        <select id="switchHour"></select>
-      </label>
-      <div class="pair">
-        <label>Vorhersage ab
-          <select id="fcFrom"></select>
-        </label>
-        <label>bis
-          <select id="fcTo"></select>
-        </label>
-      </div>
-      <p class="hint">Nach dem Ende des Zeitraums zeigt die Vorhersage schon den nächsten Tag.</p>
     </div>
   </section>
 
@@ -74,7 +53,6 @@
     <div class="tb"><i></i><span>STATUS</span></div>
     <div class="wb">
       <table class="status"><tbody id="status"></tbody></table>
-      <div class="btns"><button class="btn" id="refresh">↻ Daten jetzt neu laden</button></div>
       <p class="hint">Zugangsdaten (WebUntis, Haltestellen) stehen in <code>config.toml</code> auf dem Pi, siehe README.</p>
     </div>
   </section>

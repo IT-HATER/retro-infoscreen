@@ -56,6 +56,6 @@ def fetch(session, config, settings, now) -> dict:
     resp.raise_for_status()
     payload = resp.json()
     data = parse(payload)
-    data["hours_label"], data["hours"] = hours(payload, now, settings.get("forecast_from", 6), settings.get("forecast_to", 17))
+    data["hours_label"], data["hours"] = hours(payload, now, 6, 17)  # 6–17 Uhr: Schultag
     data["place"] = loc.get("name", "")
     return data

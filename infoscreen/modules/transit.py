@@ -43,11 +43,10 @@ def fetch(session, config, settings, now) -> dict:
     stops = [s for s in stops if int(s.get("id", 0) or 0) > 0]
     if not stops:
         raise NotConfigured("Keine Haltestelle eingetragen")
-    max_dep = settings.get("transit_max_departures", 2)
     rows = []
     for stop in stops:
         resp = session.get(URL, params={"stopId": int(stop["id"])}, timeout=10)
         resp.raise_for_status()
         wanted = {str(l).upper() for l in stop.get("lines", [])} or None
-        rows.extend(parse(resp.json(), wanted, max_dep, stop.get("label", "")))
+        rows.extend(parse(resp.json(), wanted, 2, stop.get("label", "")))
     return {"rows": rows}

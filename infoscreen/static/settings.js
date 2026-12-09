@@ -25,10 +25,6 @@ function fill() {
       <span class="name">${esc(NAMES[m.id])}</span>
       <button class="btn arrow" data-up="${i}" aria-label="${esc(NAMES[m.id])} nach oben" ${i === 0 ? "disabled" : ""}>▲</button>
       <button class="btn arrow" data-down="${i}" aria-label="${esc(NAMES[m.id])} nach unten" ${i === s.modules.length - 1 ? "disabled" : ""}>▼</button></li>`).join("");
-  $("maxdep").value = s.transit_max_departures;
-  $("switchHour").value = s.timetable_switch_hour;
-  $("fcFrom").value = s.forecast_from;
-  $("fcTo").value = s.forecast_to;
   $("secOn").checked = s.secret.enabled;
   $("secInt").value = s.secret.interval_min;
   if (![...$("secInt").options].some(o => o.value == s.secret.interval_min)) $("secInt").add(new Option(`alle ${s.secret.interval_min} Minuten`, s.secret.interval_min, true, true));
@@ -47,21 +43,12 @@ $("modules").addEventListener("click", e => {
   if (j < 0 || j >= mods.length) return;
   [mods[i], mods[j]] = [mods[j], mods[i]]; save({ modules: mods });
 });
-for (let h = 10; h <= 23; h++) $("switchHour").add(new Option(`${h}:00`, h));
-for (let h = 0; h <= 23; h++) { $("fcFrom").add(new Option(`${h}:00`, h)); $("fcTo").add(new Option(`${h}:00`, h)); }
-$("fcFrom").addEventListener("change", e => save({ forecast_from: +e.target.value, forecast_to: Math.max(+e.target.value + 1, s.forecast_to) }));
-$("fcTo").addEventListener("change", e => save({ forecast_to: +e.target.value, forecast_from: Math.min(s.forecast_from, +e.target.value - 1) }));
-$("maxdep").addEventListener("change", e => save({ transit_max_departures: +e.target.value }));
-$("switchHour").addEventListener("change", e => save({ timetable_switch_hour: +e.target.value }));
 $("secOn").addEventListener("change", e => save({ secret: { enabled: e.target.checked } }));
 $("secInt").addEventListener("change", e => save({ secret: { interval_min: +e.target.value } }));
 $("secBg").addEventListener("change", e => save({ secret: { remove_bg: e.target.checked } }).then(preview));
 $("secCols").addEventListener("change", e => save({ secret: { cols: +e.target.value } }).then(preview));
 $("trigger").addEventListener("click", async () => {
   try { await api("/api/secret/trigger", { method: "POST" }); toast("Ausgelöst, schau auf den Bildschirm"); } catch (e) { toast(e.message, true); }
-});
-$("refresh").addEventListener("click", async () => {
-  try { await api("/api/refresh", { method: "POST" }); toast("Wird neu geladen …"); setTimeout(status, 3000); } catch (e) { toast(e.message, true); }
 });
 $("pic").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;

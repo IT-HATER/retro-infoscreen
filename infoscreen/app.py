@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import threading
-import uuid
 from pathlib import Path
 
 from flask import Flask, abort, jsonify, render_template, request, send_file
@@ -14,7 +13,7 @@ ALLOWED_IMAGE_TYPES = {"image/gif": ".gif", "image/png": ".png", "image/jpeg": "
 MAX_UPLOAD = 10 * 1024 * 1024
 
 
-def create_app(config: dict | None = None, settings: Settings | None = None, demo: bool = False,
+def create_app(config: dict | None = None, settings: Settings | None = None,
                fetcher: Fetcher | None = None, data_dir: Path | None = None, start_fetcher: bool = True) -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD
@@ -22,8 +21,8 @@ def create_app(config: dict | None = None, settings: Settings | None = None, dem
     data_dir.mkdir(parents=True, exist_ok=True)
     config = config or load_config()
     settings = settings or Settings(data_dir / "settings.json")
-    fetcher = fetcher or Fetcher(config, settings, demo_mode=demo)
-    state = {"trigger": 0, "boot": uuid.uuid4().hex[:8]}
+    fetcher = fetcher or Fetcher(config, settings)
+    state = {"trigger": 0}
     lock = threading.Lock()
 
     def secret_file() -> Path | None:
@@ -39,7 +38,7 @@ def create_app(config: dict | None = None, settings: Settings | None = None, dem
 
     @app.get("/settings")
     def settings_page():
-        return render_template("settings.html", demo=demo)
+        return render_template("settings.html")
 
     @app.get("/api/data")
     def api_data():
@@ -50,7 +49,6 @@ def create_app(config: dict | None = None, settings: Settings | None = None, dem
         f = secret_file()
         return jsonify({
             "trigger": state["trigger"],
-            "boot": state["boot"],
             "settings_version": settings.version,
             "settings": settings.get(),
             "secret_image": f"/secret-image?v={int(f.stat().st_mtime)}" if f else None,
@@ -66,11 +64,7 @@ def create_app(config: dict | None = None, settings: Settings | None = None, dem
         if not isinstance(body, dict):
             abort(400)
         try:
-            out = settings.update(body)
-            # forecast window or day switch changed: fetch those again right away
-            if {"forecast_from", "forecast_to", "timetable_switch_hour"} & set(body):
-                threading.Thread(target=lambda: [fetcher.refresh(m) for m in ("weather", "timetable")], daemon=True).start()
-            return jsonify(out)
+            return jsonify(settings.update(body))
         except (TypeError, ValueError) as exc:
             return jsonify({"error": str(exc)}), 400
 
@@ -79,12 +73,6 @@ def create_app(config: dict | None = None, settings: Settings | None = None, dem
         with lock:
             state["trigger"] += 1
         return jsonify({"trigger": state["trigger"]})
-
-    @app.post("/api/refresh")
-    def api_refresh():
-        enabled = [m["id"] for m in settings.get()["modules"] if m["enabled"]]
-        threading.Thread(target=lambda: [fetcher.refresh(m) for m in enabled], daemon=True).start()
-        return jsonify({"ok": True})
 
     @app.post("/api/secret/image")
     def api_upload():

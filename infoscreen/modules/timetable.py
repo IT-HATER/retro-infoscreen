@@ -126,7 +126,7 @@ def fetch(session, config, settings, now) -> dict:
             params = {"elementType": etype, "elementId": eid, "date": start.isoformat(), "formatId": 1}
             rows += lessons(c.get("/api/public/timetable/weekly/data", params=params).json(), eid)
     rows = sorted({(r["date"], r["start"], r["subject"], r["status"]): r for r in rows}.values(), key=lambda r: (r["date"], r["start"]))
-    day = pick_day(rows, now, settings.get("timetable_switch_hour", 16))
+    day = pick_day(rows, now, 16)
     if day is None:
         return {"label": "Keine Stunden", "date": "", "lessons": []}
     key = int(day.strftime("%Y%m%d"))

@@ -23,16 +23,11 @@ RENAMED = {"moodle": "homework"}   # old settings.json files keep their slot and
 DEFAULT_SETTINGS: dict = {
     "modules": [{"id": m, "enabled": True} for m in MODULE_IDS],
     "secret": {"enabled": True, "interval_min": 30, "remove_bg": True, "cols": 52},
-    "transit_max_departures": 2,
-    "timetable_switch_hour": 16,
-    "forecast_from": 6,
-    "forecast_to": 17,
 }
 
 
-# (where, key, min, max) for every number the website can change
-LIMITS = [("secret", "interval_min", 1, 240), ("secret", "cols", 20, 100), ("", "transit_max_departures", 1, 4),
-          ("", "timetable_switch_hour", 0, 23), ("", "forecast_from", 0, 22), ("", "forecast_to", 1, 23)]
+# (key, min, max) for every secret number the website can change
+LIMITS = [("interval_min", 1, 240), ("cols", 20, 100)]
 
 
 def _merge(base: dict, extra: dict) -> dict:
@@ -78,10 +73,8 @@ class Settings:
         sec = data["secret"]
         for key in ("enabled", "remove_bg"):
             sec[key] = bool(sec[key])
-        for target, key, lo, hi in LIMITS:
-            target = sec if target == "secret" else data
-            target[key] = max(lo, min(hi, int(target[key])))
-        data["forecast_to"] = max(data["forecast_to"], data["forecast_from"] + 1)
+        for key, lo, hi in LIMITS:
+            sec[key] = max(lo, min(hi, int(sec[key])))
         return data
 
     def get(self) -> dict:

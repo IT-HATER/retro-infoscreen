@@ -8,7 +8,7 @@ const TITLES = { weather: "> weather", transit: "> öffis", timetable: "> untis"
 const ICON = { weather: "sun", transit: "train", timetable: "calendar", homework: "clipboard" };
 const icon = (n, c) => PixelIcons.svg(n, c);
 
-let bootId = null, settings = null, settingsVersion = -1, lastTrigger = null, data = {}, secretUrl = null, art = null;
+let settings = null, settingsVersion = -1, lastTrigger = null, data = {}, secretUrl = null, art = null;
 
 /* ---------- boxes ---------- */
 function box(id, body, extra = "", side = "") {
@@ -148,8 +148,6 @@ async function poll(url) { const r = await fetch(url, { cache: "no-store" }); if
 async function pollState() {
   try {
     const st = await poll("/api/state");
-    if (bootId && st.boot !== bootId) { location.reload(); return; }   // server was updated
-    bootId = st.boot;
     if (st.settings_version !== settingsVersion) {
       settingsVersion = st.settings_version; settings = st.settings; nextAt = null; render();
       if (st.secret_image !== secretUrl) { secretUrl = st.secret_image; loadArt(); }
