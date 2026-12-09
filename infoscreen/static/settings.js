@@ -76,7 +76,7 @@ $("delPic").addEventListener("click", async () => {
 });
 
 async function preview() {
-  if (!secretUrl) { $("prev").hidden = true; $("delPic").hidden = true; $("picInfo").textContent = "Kein Bild gespeichert, der Platzhalter läuft."; return; }
+  if (!secretUrl) { $("prev").hidden = true; $("delPic").hidden = true; $("picInfo").textContent = "Kein Bild gespeichert."; return; }
   $("delPic").hidden = false;
   try {
     const blob = await (await fetch(secretUrl, { cache: "no-store" })).blob();

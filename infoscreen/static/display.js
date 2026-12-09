@@ -175,11 +175,7 @@ const screen = $("screen"), cv = $("fx"), ctx = cv.getContext("2d");
 function size() { cv.width = cv.clientWidth; cv.height = cv.clientHeight; }
 new ResizeObserver(size).observe(cv);
 
-const BODY = [".......A........", ".......G........", ".......G........", ".....GGGGG......", "...GGGGGGGGG....", "..GGWWGGGWWGG...",
-  "..GGWDGGGWDGG...", ".GGGGGGGGGGGGG..", ".GGGGDDDDDGGGG..", ".GGGGGDDDGGGGG..", ".GGGGGGGGGGGGG..", "..GGGGGGGGGGG...", "...GGGGGGGGG...."];
-const LEGS = [["...GG.....GG....", "..GG.......GG...", ".GGG.......GGG.."], ["....GG...GG.....", "....GG...GG.....", "...GGG...GGG...."]];
-const FRAMES = LEGS.map(l => BODY.concat(l));
-const COL = { G: "#FF8A00", D: "#7A4200", W: "#000000", A: "#FF8A00" };
+const NO_ART = { cols: 8, rows: 1, frames: [{ lines: ["TRIPLE T"], dur: 1000 }] };   // shown until an image is uploaded
 
 function noise(n) {
   const W = cv.width, H = cv.height;
@@ -199,37 +195,24 @@ function winFrame(x, y, w, h, tb) {
   ctx.fillStyle = "#FF8A00"; ctx.fillText("> triple_t.exe" + (Math.floor(Date.now() / 500) % 2 ? "█" : ""), x + tb * .4, y + tb / 2 + 1);
   ctx.shadowBlur = 0;
 }
-function actor(t, p, still) {
-  const W = cv.width, H = cv.height, tb = Math.max(16, Math.round(H / 22)), padp = Math.round(tb * .5);
-  let cw, ch, draw;
-  if (art) {
-    let fs = Math.floor(H * .62 / art.rows);
-    ctx.font = `${fs}px "DejaVu Sans Mono", "Courier New", monospace`;
-    let chw = ctx.measureText("M").width;
-    if (art.cols * chw > W * .7) { fs = Math.floor(fs * W * .7 / (art.cols * chw)); ctx.font = `${fs}px "DejaVu Sans Mono", "Courier New", monospace`; chw = ctx.measureText("M").width; }
-    fs = Math.max(4, fs);
-    const total = art.frames.reduce((s, f) => s + f.dur, 0);
-    let m = t % total, idx = 0; while (idx < art.frames.length - 1 && m > art.frames[idx].dur) { m -= art.frames[idx].dur; idx++; }
-    cw = art.cols * chw; ch = art.rows * fs;
-    draw = (x, y) => {
-      ctx.font = `${fs}px "DejaVu Sans Mono", "Courier New", monospace`; ctx.textAlign = "left"; ctx.textBaseline = "top";
-      ctx.fillStyle = "#FF8A00"; ctx.shadowColor = "#FF8A00"; ctx.shadowBlur = fs * .8;
-      art.frames[idx].lines.forEach((l, r) => ctx.fillText(l, x, y + r * fs));
-      ctx.shadowBlur = 0;
-    };
-  } else {
-    const px = Math.max(4, Math.floor(H / 40)), f = still ? 0 : Math.floor(t / 220) % FRAMES.length;
-    cw = ch = 16 * px;
-    draw = (x, y) => {
-      ctx.shadowColor = "#FF8A00"; ctx.shadowBlur = px * 2;
-      FRAMES[f].forEach((row, r) => { for (let c = 0; c < 16; c++) { const k = row[c]; if (k === ".") continue; ctx.fillStyle = COL[k]; ctx.fillRect(x + c * px, y + r * px + (f ? -px : 0), px, px); } });
-      ctx.shadowBlur = 0;
-    };
-  }
-  const ww = cw + padp * 2 + 8, wh = ch + padp * 2 + tb + 7;
-  const x = -ww + p * (W / 2 + ww / 2), bob = still ? 0 : Math.abs(Math.sin(t / 220)) * -H * .01, y = H * .56 - wh / 2 + bob;
+function actor(t, p) {
+  const W = cv.width, H = cv.height, tb = Math.max(16, Math.round(H / 22)), padp = Math.round(tb * .5), a = art || NO_ART;
+  const font = s => `${s}px "DejaVu Sans Mono", "Courier New", monospace`;
+  let fs = Math.floor(H * .62 / a.rows);
+  ctx.font = font(fs);
+  if (a.cols * ctx.measureText("M").width > W * .7) fs = Math.floor(fs * W * .7 / (a.cols * ctx.measureText("M").width));
+  fs = Math.max(4, fs);
+  ctx.font = font(fs);
+  const chw = ctx.measureText("M").width;
+  let m = t % a.frames.reduce((s, f) => s + f.dur, 0), idx = 0;
+  while (idx < a.frames.length - 1 && m > a.frames[idx].dur) m -= a.frames[idx++].dur;
+  const ww = a.cols * chw + padp * 2 + 8, wh = a.rows * fs + padp * 2 + tb + 7;
+  const x = -ww + p * (W / 2 + ww / 2), y = H * .56 - wh / 2;
   winFrame(x, y, ww, wh, tb);
-  draw(x + 4 + padp, y + tb + 3 + padp);
+  ctx.font = font(fs); ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillStyle = "#FF8A00"; ctx.shadowColor = "#FF8A00"; ctx.shadowBlur = fs * .8;
+  a.frames[idx].lines.forEach((l, r) => ctx.fillText(l, x + 4 + padp, y + tb + 3 + padp + r * fs));
+  ctx.shadowBlur = 0;
 }
 
 const T_IN = 900, T_WALK = 4500, T_STAND = 3000, T_OUT = 900, BG = "#000000";
@@ -254,7 +237,7 @@ function play() {
         ctx.fillText("> triple t_", W / 2, H * .18); ctx.shadowBlur = 0;
       }
       const k = Math.min(1, (t - T_IN) / T_WALK);
-      actor(t - T_IN, 1 - (1 - k) ** 2, k >= 1);
+      actor(t - T_IN, 1 - (1 - k) ** 2);
       if (Math.random() < .08) noise(3);
     } else if (t < T_IN + T_WALK + T_STAND + T_OUT) {
       screen.classList.remove("gone"); screen.classList.add("glitch");

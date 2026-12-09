@@ -1,30 +1,23 @@
-# Retro-Infoscreen – Zugangsdaten und feste Einstellungen.
-# Kopieren nach config.toml und ausfüllen:  cp config.example.toml config.toml
-# config.toml kommt NIE auf GitHub (steht in .gitignore).
+# Kopieren nach config.toml und ausfüllen. config.toml kommt nie auf GitHub.
 
 [server]
-host = "0.0.0.0"   # 0.0.0.0 = Einstellungsseite ist im ganzen WLAN erreichbar
+host = "0.0.0.0"   # im ganzen WLAN erreichbar; "127.0.0.1" = nur dieses Gerät
 port = 8080
 
-[location]          # für das Wetter
+[location]
 name = "Wien"
 latitude = 48.2082
 longitude = 16.3738
 
-# Wiener Linien: Haltestellen-ID (StopID / RBL) suchen mit
-#   python tools/find_stop.py "Meidling Hauptstraße"
-# Pro Richtung gibt es eine eigene ID. Mehrere [[wienerlinien.stops]]-Blöcke sind erlaubt.
+# Eine StopID (RBL) pro Richtung, z.B. von https://till.mabe.at/rbl/
 [[wienerlinien.stops]]
-id = 0               # <- hier die StopID eintragen
-lines = ["U4"]       # leer lassen ([]) = alle Linien an dieser Haltestelle
+id = 0
+lines = ["U4"]   # [] = alle Linien
 label = "Meidling Hauptstr."
 
-[webuntis]   # für Stundenplan und Hausübungen
-# Server und Schulname stehen in der WebUntis-Adresse im Browser:
-#   https://SERVER/WebUntis/?school=SCHULNAME
-server = ""          # z.B. "neilo.webuntis.com"
-school = ""          # z.B. "evgym"
+[webuntis]   # Stundenplan und Hausübungen
+server = ""     # z.B. "evgym.webuntis.com"
+school = ""     # z.B. "evgym"
 username = ""
 password = ""
-# Nur bei einem Eltern-Konto mit mehreren Kindern: Teil des Namens des Kindes
-student = ""
+student = ""    # nur bei Eltern-Konto mit mehreren Kindern: Teil des Namens
