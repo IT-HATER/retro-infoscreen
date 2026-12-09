@@ -1,9 +1,9 @@
 # Retro-Infoscreen
 
-Ein alter Röhrenfernseher zeigt im Stil eines alten Bernstein-Monitors (schwarzer Grund, leuchtende Amber-Pixel, Scanlines) mit Pixel-Icons automatisch **Wetter mit stündlicher Vorhersage** (standardmäßig 6–17 Uhr), **Stundenplan (WebUntis)**, **Öffis (Wiener Linien)** und **Moodle-Aufgaben**. Gesteuert wird alles über eine Einstellungsseite im WLAN. Dazu kommt das **Secret Thing**: Zu einstellbaren Zeiten glitcht das Bild weg, ein Fenster „TripleT.exe“ läuft in die Mitte und zeigt ein eigenes Bild oder GIF als ASCII-Animation in Amber.
+Ein alter Röhrenfernseher zeigt im Stil eines alten Bernstein-Monitors (schwarzer Grund, leuchtende Amber-Pixel, Scanlines) mit Pixel-Icons automatisch **Wetter mit stündlicher Vorhersage** (standardmäßig 6–17 Uhr), **Stundenplan** und **Hausübungen der nächsten 7 Tage** (beides WebUntis) und **Öffis (Wiener Linien)**. Gesteuert wird alles über eine Einstellungsseite im WLAN. Dazu kommt das **Secret Thing**: Zu einstellbaren Zeiten glitcht das Bild weg, ein Fenster „TripleT.exe“ läuft in die Mitte und zeigt ein eigenes Bild oder GIF als ASCII-Animation in Amber.
 
 ```
-Wetter / WebUntis / Wiener Linien / Moodle
+Wetter / WebUntis / Wiener Linien
                   ↓
    Datensammler (Python auf dem Pi) → Anzeige (Chromium im Vollbild)
                   ↑
@@ -39,11 +39,7 @@ nano config.toml
    ```bash
    .venv/bin/python tools/find_stop.py "Meidling Hauptstraße"
    ```
-3. **Moodle:** einmal den Token holen. Dein Passwort wird dabei abgefragt, aber nicht gespeichert, nur der Token.
-   ```bash
-   .venv/bin/python tools/moodle_token.py
-   ```
-4. **Testen**, ob alles klappt:
+3. **Testen**, ob alles klappt:
    ```bash
    .venv/bin/python tools/check_sources.py
    sudo systemctl restart infoscreen
@@ -94,8 +90,8 @@ bash pi/update.sh
 
 ## Gut zu wissen
 
-- **Datenquellen:** Wetter von Open-Meteo, Öffis von der Wiener-Linien-Echtzeit-API (beide ohne Anmeldung), Stundenplan über die WebUntis-JSON-Schnittstelle, Moodle über dieselbe Schnittstelle wie die Moodle-App.
-- **Sicherheit:** `config.toml` ist nur für deinen Benutzer lesbar (`chmod 600`). Der Moodle-Token ist wie ein Schlüssel zu deinem Konto, gib ihn nicht weiter.
+- **Datenquellen:** Wetter von Open-Meteo, Öffis von der Wiener-Linien-Echtzeit-API (beide ohne Anmeldung), Stundenplan und Hausübungen über WebUntis (so wie die WebUntis-Website sie lädt).
+- **Sicherheit:** `config.toml` ist nur für deinen Benutzer lesbar (`chmod 600`).
 - **Einbrennschutz:** Die Anzeige verschiebt sich alle 3 Minuten um ein paar Pixel, damit sich nichts in die Röhre einbrennt.
 - **Animierte GIFs** werden im Chromium auf dem Pi Bild für Bild umgewandelt. Im Firefox oder Safari kommt in der Vorschau nur das erste Bild.
 - Fällt eine Quelle aus, zeigt ihr Fenster „Keine Verbindung“ oder „veraltet“. Die anderen laufen weiter.

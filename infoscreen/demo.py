@@ -36,15 +36,14 @@ def timetable(now, settings=None):
     ]}
 
 
-def moodle(now, settings=None):
-    def due(days, hour=23, minute=59):
-        d = (now + dt.timedelta(days=days)).replace(hour=hour, minute=minute, second=0, microsecond=0)
-        return d.isoformat()
+def homework(now, settings=None):
+    def due(days):
+        return (now + dt.timedelta(days=days)).date().isoformat()
     return {"items": [
-        {"name": "Physik Protokoll", "course": "PH", "due": due(1), "type": "assign"},
-        {"name": "Englisch Essay", "course": "E", "due": due(4), "type": "assign"},
-        {"name": "Mathe Quiz", "course": "M", "due": due(6, 18, 0), "type": "quiz"},
+        {"subject": "M", "text": "Buch S. 84, Nr. 3-7", "due": due(1)},
+        {"subject": "E", "text": "Essay \"My dream job\", 200 Wörter", "due": due(3)},
+        {"subject": "D", "text": "Textinterpretation fertigstellen", "due": due(6)},
     ]}
 
 
-SOURCES = {"weather": weather, "transit": transit, "timetable": timetable, "moodle": moodle}
+SOURCES = {"weather": weather, "transit": transit, "timetable": timetable, "homework": homework}

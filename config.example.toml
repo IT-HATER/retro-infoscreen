@@ -19,7 +19,7 @@ id = 0               # <- hier die StopID eintragen
 lines = ["U4"]       # leer lassen ([]) = alle Linien an dieser Haltestelle
 label = "Meidling Hauptstr."
 
-[webuntis]
+[webuntis]   # für Stundenplan und Hausübungen
 # Server und Schulname stehen in der WebUntis-Adresse im Browser:
 #   https://SERVER/WebUntis/?school=SCHULNAME
 server = ""          # z.B. "neilo.webuntis.com"
@@ -28,9 +28,3 @@ username = ""
 password = ""
 # Nur bei einem Eltern-Konto mit mehreren Kindern: Teil des Namens des Kindes
 student = ""
-
-[moodle]
-url = "https://lernplattform.evgym.at"
-# Token einmalig holen mit:  python tools/moodle_token.py
-# (fragt dein Passwort ab, speichert aber nur den Token)
-token = ""

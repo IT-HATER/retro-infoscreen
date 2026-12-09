@@ -4,8 +4,8 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
 const DAYS = ["SO", "MO", "DI", "MI", "DO", "FR", "SA"];
-const TITLES = { weather: "> weather", transit: "> öffis", timetable: "> untis", moodle: "> moodle" };
-const ICON = { weather: "sun", transit: "train", timetable: "calendar", moodle: "clipboard" };
+const TITLES = { weather: "> weather", transit: "> öffis", timetable: "> untis", homework: "> hausübungen" };
+const ICON = { weather: "sun", transit: "train", timetable: "calendar", homework: "clipboard" };
 const icon = (n, c) => PixelIcons.svg(n, c);
 
 let bootId = null, settings = null, settingsVersion = -1, lastTrigger = null, data = {}, secretUrl = null, art = null;
@@ -74,27 +74,21 @@ function autoScroll() {
 }
 setInterval(autoScroll, 50);
 
-function dueText(iso) {
-  const due = new Date(iso), now = new Date();
-  const day = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const diff = Math.round((day(due) - day(now)) / 86400000);
-  const hm = `${pad(due.getHours())}:${pad(due.getMinutes())}`;
-  if (diff <= 0) return `heute ${hm}`;
-  if (diff === 1) return "fällig morgen";
-  if (diff < 7) return `in ${diff} Tagen`;
-  return `${pad(due.getDate())}.${pad(due.getMonth() + 1)}.`;
+function dueDay(iso) {
+  const [y, m, d] = iso.split("-").map(Number), due = new Date(y, m - 1, d), now = new Date();
+  const days = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  return { days, text: days <= 0 ? "heute" : days === 1 ? "morgen" : days < 7 ? `in ${days} tagen` : `${pad(d)}.${pad(m)}.` };
 }
-function moodle(d) {
+function homework(d) {
   const items = d.items || [];
-  if (!items.length) return `<span class="msg mid">${icon("check")} nichts fällig</span>`;
+  if (!items.length) return `<span class="msg mid">${icon("check")} keine hausübungen</span>`;
   return `<div class="scrollbox"><div class="scroller">` + items.map(i => {
-    const h = (new Date(i.due) - new Date()) / 3600000;
-    const due = esc(dueText(i.due));
-    const tag = h < 12 ? `<span class="inv blink">${due}</span>` : h < 48 ? `<span class="inv">${due}</span>` : `<span class="dim">${due}</span>`;
-    return `<div class="item"><div class="row"><span class="grow">${esc(i.name)}</span></div><div class="row">${tag}${i.course ? `<span class="dim">· ${esc(i.course)}</span>` : ""}</div></div>`;
+    const due = dueDay(i.due);
+    const tag = due.days <= 0 ? `<span class="inv blink">${due.text}</span>` : due.days === 1 ? `<span class="inv">${due.text}</span>` : `<span class="dim">${due.text}</span>`;
+    return `<div class="item"><div class="row">${i.subject ? `<span>${esc(i.subject)}</span>` : ""}${tag}</div><div class="row"><span class="grow dim">${esc(i.text)}</span></div></div>`;
   }).join("") + `</div></div>`;
 }
-const RENDER = { weather, transit, timetable, moodle };
+const RENDER = { weather, transit, timetable, homework };
 const SIDE = { weather: weatherSide, timetable: timetableSide, transit: transitSide };
 
 function renderModule(id) {
@@ -196,7 +190,6 @@ function noise(n) {
   }
   ctx.globalAlpha = 1;
 }
-function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function winFrame(x, y, w, h, tb) {
   ctx.fillStyle = "#000000"; ctx.fillRect(x, y, w, h);
   ctx.shadowColor = "#FF8A00"; ctx.shadowBlur = 12;

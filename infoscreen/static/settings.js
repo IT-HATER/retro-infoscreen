@@ -1,7 +1,7 @@
 {
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const NAMES = { weather: "weather", transit: "öffis", timetable: "untis", moodle: "moodle" };
+const NAMES = { weather: "weather", transit: "öffis", timetable: "untis", homework: "hausübungen" };
 let s = null, secretUrl = null;
 
 function toast(msg, err) {

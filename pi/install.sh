@@ -18,7 +18,7 @@ say "Pakete installieren"
 CHROMIUM_PKG=chromium-browser
 apt-cache show chromium >/dev/null 2>&1 && ! apt-cache show chromium-browser >/dev/null 2>&1 && CHROMIUM_PKG=chromium
 sudo apt-get update
-sudo apt-get install -y python3-venv python3-pip curl "$CHROMIUM_PKG" unclutter || sudo apt-get install -y python3-venv python3-pip curl "$CHROMIUM_PKG"
+sudo apt-get install -y python3-venv curl "$CHROMIUM_PKG"
 
 say "Python-Umgebung einrichten"
 python3 -m venv "$APP_DIR/.venv"
@@ -55,14 +55,6 @@ if [[ -d "$RUN_HOME/.config/labwc" ]] || command -v labwc >/dev/null 2>&1; then
   touch "$RUN_HOME/.config/labwc/autostart"
   grep -q "pi/kiosk.sh" "$RUN_HOME/.config/labwc/autostart" || echo "$APP_DIR/pi/kiosk.sh $PORT &" >> "$RUN_HOME/.config/labwc/autostart"
 fi
-# wayfire (ältere Bookworm-Versionen)
-if [[ -f "$RUN_HOME/.config/wayfire.ini" ]] && ! grep -q "pi/kiosk.sh" "$RUN_HOME/.config/wayfire.ini"; then
-  if grep -q "^\[autostart\]" "$RUN_HOME/.config/wayfire.ini"; then
-    sed -i "/^\[autostart\]/a infoscreen = $APP_DIR/pi/kiosk.sh $PORT" "$RUN_HOME/.config/wayfire.ini"
-  else
-    printf '\n[autostart]\ninfoscreen = %s/pi/kiosk.sh %s\n' "$APP_DIR" "$PORT" >> "$RUN_HOME/.config/wayfire.ini"
-  fi
-fi
 
 say "Bildschirmschoner und Autologin"
 if command -v raspi-config >/dev/null 2>&1; then
@@ -79,8 +71,7 @@ cat <<EOF
   Nächste Schritte:
    1. nano $APP_DIR/config.toml          (WebUntis, Haltestelle eintragen)
    2. $APP_DIR/.venv/bin/python tools/find_stop.py "Meidling Hauptstraße"
-   3. $APP_DIR/.venv/bin/python tools/moodle_token.py
-   4. $APP_DIR/.venv/bin/python tools/check_sources.py
-   5. sudo systemctl restart infoscreen
+   3. $APP_DIR/.venv/bin/python tools/check_sources.py
+   4. sudo systemctl restart infoscreen
    Röhrenfernseher anschließen:  sudo bash pi/setup_composite.sh
 EOF

@@ -15,10 +15,10 @@ DEFAULT_CONFIG: dict = {
     "location": {"name": "Wien", "latitude": 48.2082, "longitude": 16.3738},
     "wienerlinien": {"stops": []},
     "webuntis": {"server": "", "school": "", "username": "", "password": ""},
-    "moodle": {"url": "", "token": ""},
 }
 
-MODULE_IDS = ["weather", "transit", "timetable", "moodle"]
+MODULE_IDS = ["weather", "transit", "timetable", "homework"]
+RENAMED = {"moodle": "homework"}   # old settings.json files keep their slot and on/off state
 
 DEFAULT_SETTINGS: dict = {
     "modules": [{"id": m, "enabled": True} for m in MODULE_IDS],
@@ -28,6 +28,11 @@ DEFAULT_SETTINGS: dict = {
     "forecast_from": 6,
     "forecast_to": 17,
 }
+
+
+# (where, key, min, max) for every number the website can change
+LIMITS = [("secret", "interval_min", 1, 240), ("secret", "cols", 20, 100), ("", "transit_max_departures", 1, 4),
+          ("", "timetable_switch_hour", 0, 23), ("", "forecast_from", 0, 22), ("", "forecast_to", 1, 23)]
 
 
 def _merge(base: dict, extra: dict) -> dict:
@@ -66,25 +71,17 @@ class Settings:
 
     @staticmethod
     def _clean(data: dict) -> dict:
-        seen, modules = set(), []
-        for item in data.get("modules", []):
-            mid = item.get("id") if isinstance(item, dict) else None
-            if mid in MODULE_IDS and mid not in seen:
-                seen.add(mid)
-                modules.append({"id": mid, "enabled": bool(item.get("enabled", True))})
-        for mid in MODULE_IDS:
-            if mid not in seen:
-                modules.append({"id": mid, "enabled": False})
-        data["modules"] = modules
+        ids = [RENAMED.get(m.get("id"), m.get("id")) for m in data.get("modules", []) if isinstance(m, dict)]
+        on = {RENAMED.get(m.get("id"), m.get("id")): bool(m.get("enabled", True)) for m in data.get("modules", []) if isinstance(m, dict)}
+        order = list(dict.fromkeys(i for i in ids if i in MODULE_IDS)) + [i for i in MODULE_IDS if i not in ids]
+        data["modules"] = [{"id": i, "enabled": on.get(i, False)} for i in order]
         sec = data["secret"]
-        sec["enabled"] = bool(sec.get("enabled", True))
-        sec["remove_bg"] = bool(sec.get("remove_bg", True))
-        sec["interval_min"] = max(1, min(240, int(sec.get("interval_min", 30))))
-        sec["cols"] = max(20, min(100, int(sec.get("cols", 52))))
-        data["transit_max_departures"] = max(1, min(4, int(data.get("transit_max_departures", 2))))
-        data["timetable_switch_hour"] = max(0, min(23, int(data.get("timetable_switch_hour", 16))))
-        data["forecast_from"] = max(0, min(22, int(data.get("forecast_from", 6))))
-        data["forecast_to"] = max(data["forecast_from"] + 1, min(23, int(data.get("forecast_to", 17))))
+        for key in ("enabled", "remove_bg"):
+            sec[key] = bool(sec[key])
+        for target, key, lo, hi in LIMITS:
+            target = sec if target == "secret" else data
+            target[key] = max(lo, min(hi, int(target[key])))
+        data["forecast_to"] = max(data["forecast_to"], data["forecast_from"] + 1)
         return data
 
     def get(self) -> dict:

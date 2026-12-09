@@ -16,7 +16,7 @@ def app(tmp_path):
     settings = Settings(tmp_path / "settings.json")
     config = load_config(tmp_path / "missing.toml")
     fetcher = Fetcher(config, settings, demo_mode=True)
-    for mid in ("weather", "transit", "timetable", "moodle"):
+    for mid in ("weather", "transit", "timetable", "homework"):
         fetcher.refresh(mid)
     return create_app(config=config, settings=settings, fetcher=fetcher, data_dir=tmp_path, start_fetcher=False, demo=True)
 
@@ -35,21 +35,21 @@ def test_pages(client):
 
 def test_data_has_all_modules(client):
     d = client.get("/api/data").get_json()
-    assert set(d) == {"weather", "transit", "timetable", "moodle"}
+    assert set(d) == {"weather", "transit", "timetable", "homework"}
     assert all(v["state"] == "ok" for v in d.values())
 
 
 def test_settings_roundtrip_and_validation(client, tmp_path):
     st = client.get("/api/state").get_json()
     v0 = st["settings_version"]
-    mods = [{"id": "moodle", "enabled": True}, {"id": "weather", "enabled": False}, {"id": "bogus", "enabled": True}]
+    mods = [{"id": "moodle", "enabled": True}, {"id": "weather", "enabled": False}, {"id": "bogus", "enabled": True}]   # old name still works
     out = client.post("/api/settings", json={"modules": mods, "secret": {"interval_min": 9999, "cols": 5}}).get_json()
-    assert [m["id"] for m in out["modules"]] == ["moodle", "weather", "transit", "timetable"]
+    assert [m["id"] for m in out["modules"]] == ["homework", "weather", "transit", "timetable"]
     assert out["modules"][1]["enabled"] is False and out["modules"][2]["enabled"] is False
     assert out["secret"]["interval_min"] == 240 and out["secret"]["cols"] == 20
     assert client.get("/api/state").get_json()["settings_version"] == v0 + 1
     saved = json.loads((tmp_path / "settings.json").read_text(encoding="utf-8"))
-    assert saved["modules"][0]["id"] == "moodle"
+    assert saved["modules"][0]["id"] == "homework"
     assert client.post("/api/settings", data="nope", content_type="text/plain").status_code == 400
 
 
@@ -93,7 +93,7 @@ def test_broken_source_keeps_others(tmp_path, fake_session):
     f = Fetcher(config, settings, session=session)
     assert f.refresh("weather")["state"] == "error"
     assert f.refresh("transit")["state"] == "setup"
-    assert f.refresh("moodle")["state"] == "setup"
+    assert f.refresh("homework")["state"] == "setup"
     assert f.snapshot()["weather"]["error"] == "Keine Internetverbindung"
 
 
