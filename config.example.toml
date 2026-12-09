@@ -1,0 +1,34 @@
+# Retro-Infoscreen – Zugangsdaten und feste Einstellungen.
+# Kopieren nach config.toml und ausfüllen:  cp config.example.toml config.toml
+# config.toml kommt NIE auf GitHub (steht in .gitignore).
+
+[server]
+host = "0.0.0.0"   # 0.0.0.0 = Einstellungsseite ist im ganzen WLAN erreichbar
+port = 8080
+
+[location]          # für das Wetter
+name = "Wien"
+latitude = 48.2082
+longitude = 16.3738
+
+# Wiener Linien: Haltestellen-ID (StopID / RBL) suchen mit
+#   python tools/find_stop.py "Meidling Hauptstraße"
+# Pro Richtung gibt es eine eigene ID. Mehrere [[wienerlinien.stops]]-Blöcke sind erlaubt.
+[[wienerlinien.stops]]
+id = 0               # <- hier die StopID eintragen
+lines = ["U4"]       # leer lassen ([]) = alle Linien an dieser Haltestelle
+label = "Meidling Hauptstr."
+
+[webuntis]
+# Server und Schulname stehen in der WebUntis-Adresse im Browser:
+#   https://SERVER/WebUntis/?school=SCHULNAME
+server = ""          # z.B. "neilo.webuntis.com"
+school = ""          # z.B. "evgym"
+username = ""
+password = ""
+
+[moodle]
+url = "https://lernplattform.evgym.at"
+# Token einmalig holen mit:  python tools/moodle_token.py
+# (fragt dein Passwort ab, speichert aber nur den Token)
+token = ""

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Infoscreen Einstellungen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='settings.css') }}">
+</head>
+<body>
+<header class="bar"><span class="clock">⚙</span><span>Infoscreen Einstellungen</span>{% if demo %}<span class="demo">DEMO-MODUS</span>{% endif %}</header>
+
+<main>
+  <section class="win">
+    <div class="tb"><i></i><span>Module.exe</span></div>
+    <div class="wb">
+      <p class="hint">Was soll der Bildschirm zeigen, und in welcher Reihenfolge? Bis zu vier Fenster passen drauf.</p>
+      <ul id="modules" class="mods"></ul>
+    </div>
+  </section>
+
+  <section class="win">
+    <div class="tb"><i></i><span>Optionen.exe</span></div>
+    <div class="wb form">
+      <label>Abfahrten pro Linie
+        <select id="maxdep"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+      </label>
+      <label>Stundenplan zeigt ab dieser Uhrzeit schon den nächsten Schultag
+        <select id="switchHour"></select>
+      </label>
+    </div>
+  </section>
+
+  <section class="win">
+    <div class="tb"><i></i><span>SecretThing.exe</span></div>
+    <div class="wb form">
+      <label class="chk"><input type="checkbox" id="secOn"> Secret Thing aktiv</label>
+      <label>Wie oft
+        <select id="secInt">
+          <option value="10">alle 10 Minuten</option><option value="15">alle 15 Minuten</option>
+          <option value="30">alle 30 Minuten (:00 und :30)</option><option value="60">jede volle Stunde</option>
+        </select>
+      </label>
+      <div class="btns"><button class="btn go" id="trigger">▶ Jetzt auslösen</button></div>
+
+      <h3>Eigenes Bild oder GIF</h3>
+      <p class="hint">Wird auf dem Bildschirm als grüne ASCII-Animation gezeigt. Ohne Bild läuft der Platzhalter.</p>
+      <div class="btns">
+        <label class="btn" for="pic">⇪ Datei wählen</label>
+        <input type="file" id="pic" accept="image/gif,image/png,image/jpeg,image/webp">
+        <button class="btn ghost" id="delPic" hidden>Bild entfernen</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="secBg"> Hintergrund entfernen</label>
+      <label>Breite in Zeichen
+        <select id="secCols"><option value="36">36 (schmal)</option><option value="52">52 (mittel)</option><option value="72">72 (breit)</option></select>
+      </label>
+      <p class="hint" id="picInfo"></p>
+      <pre class="prev" id="prev" hidden></pre>
+    </div>
+  </section>
+
+  <section class="win">
+    <div class="tb"><i></i><span>Status.exe</span></div>
+    <div class="wb">
+      <table class="status"><tbody id="status"></tbody></table>
+      <div class="btns"><button class="btn" id="refresh">↻ Daten jetzt neu laden</button></div>
+      <p class="hint">Zugangsdaten (WebUntis, Moodle-Token, Haltestellen) stehen in <code>config.toml</code> auf dem Pi, siehe README.</p>
+    </div>
+  </section>
+</main>
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="{{ url_for('static', filename='ascii.js') }}"></script>
+<script src="{{ url_for('static', filename='settings.js') }}"></script>
+</body>
+</html>
