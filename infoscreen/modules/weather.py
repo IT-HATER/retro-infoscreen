@@ -1,6 +1,8 @@
 """Weather from Open-Meteo (free, no key)."""
 from __future__ import annotations
 
+import datetime as dt
+
 URL = "https://api.open-meteo.com/v1/forecast"
 INTERVAL = 600  # seconds
 
@@ -34,13 +36,38 @@ def parse(payload: dict) -> dict:
         vals = daily.get(key) or [None]
         return vals[0]
 
+    def rnd(v):
+        return round(v) if v is not None else None
+
     return {
-        "temp": round(cur["temperature_2m"]) if cur.get("temperature_2m") is not None else None,
+        "temp": rnd(cur.get("temperature_2m")),
+        "code": cur.get("weather_code"),
         "text": describe(cur.get("weather_code")),
-        "max": round(first("temperature_2m_max")) if first("temperature_2m_max") is not None else None,
-        "min": round(first("temperature_2m_min")) if first("temperature_2m_min") is not None else None,
+        "max": rnd(first("temperature_2m_max")),
+        "min": rnd(first("temperature_2m_min")),
         "rain": first("precipitation_probability_max"),
     }
+
+
+def hours(payload: dict, now, start: int, end: int) -> tuple[str, list[dict]]:
+    """Hourly forecast from start to end o'clock: today, or tomorrow once today's window is over."""
+    h = payload.get("hourly", {})
+    times = h.get("time") or []
+    day = now.date() if now.hour < end else now.date() + dt.timedelta(days=1)
+    label = "Heute" if day == now.date() else "Morgen"
+    out = []
+    for i, t in enumerate(times):
+        stamp = dt.datetime.fromisoformat(t)
+        if stamp.date() != day or not start <= stamp.hour <= end:
+            continue
+        temp = (h.get("temperature_2m") or [None] * len(times))[i]
+        out.append({
+            "h": stamp.hour,
+            "temp": round(temp) if temp is not None else None,
+            "code": (h.get("weather_code") or [None] * len(times))[i],
+            "rain": (h.get("precipitation_probability") or [None] * len(times))[i],
+        })
+    return label, out
 
 
 def fetch(session, config, settings, now) -> dict:
@@ -50,11 +77,15 @@ def fetch(session, config, settings, now) -> dict:
         "longitude": loc["longitude"],
         "current": "temperature_2m,weather_code",
         "daily": "temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        "hourly": "temperature_2m,weather_code,precipitation_probability",
         "timezone": "Europe/Vienna",
-        "forecast_days": 1,
+        "forecast_days": 2,
     }
     resp = session.get(URL, params=params, timeout=10)
     resp.raise_for_status()
-    data = parse(resp.json())
+    payload = resp.json()
+    data = parse(payload)
+    start, end = settings.get("forecast_from", 6), settings.get("forecast_to", 17)
+    data["hours_label"], data["hours"] = hours(payload, now, start, end)
     data["place"] = loc.get("name", "")
     return data

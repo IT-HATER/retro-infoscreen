@@ -25,6 +25,8 @@ DEFAULT_SETTINGS: dict = {
     "secret": {"enabled": True, "interval_min": 30, "remove_bg": True, "cols": 52},
     "transit_max_departures": 2,
     "timetable_switch_hour": 16,
+    "forecast_from": 6,
+    "forecast_to": 17,
 }
 
 
@@ -81,6 +83,8 @@ class Settings:
         sec["cols"] = max(20, min(100, int(sec.get("cols", 52))))
         data["transit_max_departures"] = max(1, min(4, int(data.get("transit_max_departures", 2))))
         data["timetable_switch_hour"] = max(0, min(23, int(data.get("timetable_switch_hour", 16))))
+        data["forecast_from"] = max(0, min(22, int(data.get("forecast_from", 6))))
+        data["forecast_to"] = max(data["forecast_from"] + 1, min(23, int(data.get("forecast_to", 17))))
         return data
 
     def get(self) -> dict:

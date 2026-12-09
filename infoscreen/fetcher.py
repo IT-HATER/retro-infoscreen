@@ -16,6 +16,7 @@ log = logging.getLogger("infoscreen.fetcher")
 TZ = zoneinfo.ZoneInfo("Europe/Vienna")
 MODULES = {"weather": weather, "transit": transit, "timetable": timetable, "moodle": moodle}
 RETRY_AFTER_ERROR = 60
+LOGIN_RETRY = 1800
 
 
 def friendly(exc: Exception) -> str:
@@ -49,7 +50,7 @@ class Fetcher:
         t = now()
         try:
             if self.demo:
-                data = demo.SOURCES[mid](t)
+                data = demo.SOURCES[mid](t, self.settings.get())
             else:
                 data = MODULES[mid].fetch(self.session, self.config, self.settings.get(), t)
             entry = {"state": "ok", "data": data, "updated": t.isoformat(), "error": ""}
@@ -63,7 +64,9 @@ class Fetcher:
                 "updated": old.get("updated", ""),
                 "error": friendly(exc),
             }
-            wait = 300 if not_configured else RETRY_AFTER_ERROR
+            login_problem = type(exc).__name__ in ("UntisError", "MoodleError")
+            # wrong password etc.: wait long so the account is not locked by repeated logins
+            wait = 300 if not_configured else (LOGIN_RETRY if login_problem else RETRY_AFTER_ERROR)
             if not not_configured:
                 log.warning("%s: %s", mid, exc)
         with self._lock:

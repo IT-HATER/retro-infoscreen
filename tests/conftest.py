@@ -13,16 +13,25 @@ class FakeResponse:
     def json(self):
         return self._payload
 
+    @property
+    def text(self):
+        return self._payload if isinstance(self._payload, str) else ""
+
     def raise_for_status(self):
         if self.status_code >= 400:
             raise RuntimeError(f"HTTP {self.status_code}")
+
+
+class FakeCookies(dict):
+    def set(self, key, value):
+        self[key] = value
 
 
 class FakeSession:
     """Returns queued payloads per URL substring and records every call."""
 
     def __init__(self, routes):
-        self.routes, self.calls, self.headers = routes, [], {}
+        self.routes, self.calls, self.headers, self.cookies = routes, [], {}, FakeCookies()
 
     def _answer(self, method, url, **kw):
         self.calls.append((method, url, kw))

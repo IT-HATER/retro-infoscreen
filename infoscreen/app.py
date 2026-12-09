@@ -66,7 +66,11 @@ def create_app(config: dict | None = None, settings: Settings | None = None, dem
         if not isinstance(body, dict):
             abort(400)
         try:
-            return jsonify(settings.update(body))
+            out = settings.update(body)
+            # forecast window or day switch changed: fetch those again right away
+            if {"forecast_from", "forecast_to", "timetable_switch_hour"} & set(body):
+                threading.Thread(target=lambda: [fetcher.refresh(m) for m in ("weather", "timetable")], daemon=True).start()
+            return jsonify(out)
         except (TypeError, ValueError) as exc:
             return jsonify({"error": str(exc)}), 400
 

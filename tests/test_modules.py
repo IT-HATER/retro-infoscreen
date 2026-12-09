@@ -24,8 +24,30 @@ def test_weather(fake_session):
         "current": {"temperature_2m": 3.6, "weather_code": 3},
         "daily": {"temperature_2m_max": [7.2], "temperature_2m_min": [0.6], "precipitation_probability_max": [20]}}})
     out = weather.fetch(s, cfg(), DEFAULT_SETTINGS, NOW)
-    assert out == {"temp": 4, "text": "bewölkt", "max": 7, "min": 1, "rain": 20, "place": "Wien"}
-    assert s.calls[0][2]["params"]["latitude"] == 48.2082
+    assert {k: out[k] for k in ("temp", "code", "text", "max", "min", "rain", "place")} == \
+        {"temp": 4, "code": 3, "text": "bewölkt", "max": 7, "min": 1, "rain": 20, "place": "Wien"}
+    assert out["hours"] == [] and out["hours_label"] == "Heute"
+    assert s.calls[0][2]["params"]["latitude"] == 48.2082 and "hourly" in s.calls[0][2]["params"]
+
+
+def hourly_payload():
+    times, temps, codes, rain = [], [], [], []
+    for d in ("2026-12-09", "2026-12-10"):
+        for h in range(24):
+            times.append(f"{d}T{h:02d}:00"); temps.append(h / 2); codes.append(61 if h < 12 else 0); rain.append(h)
+    return {"current": {"temperature_2m": 2, "weather_code": 61}, "daily": {},
+            "hourly": {"time": times, "temperature_2m": temps, "weather_code": codes, "precipitation_probability": rain}}
+
+
+def test_weather_forecast_window_today_and_tomorrow(fake_session):
+    s = fake_session({"open-meteo": hourly_payload()})
+    out = weather.fetch(s, cfg(), DEFAULT_SETTINGS, NOW)          # 07:12 -> today 6..17
+    assert out["hours_label"] == "Heute" and [h["h"] for h in out["hours"]] == list(range(6, 18))
+    assert out["hours"][0] == {"h": 6, "temp": 3, "code": 61, "rain": 6}
+    late = weather.fetch(s, cfg(), DEFAULT_SETTINGS, NOW.replace(hour=18))
+    assert late["hours_label"] == "Morgen" and len(late["hours"]) == 12
+    narrow = weather.fetch(s, cfg(), dict(DEFAULT_SETTINGS, forecast_from=8, forecast_to=10), NOW)
+    assert [h["h"] for h in narrow["hours"]] == [8, 9, 10]
 
 
 def test_weather_unknown_code():
@@ -73,7 +95,7 @@ def lesson(date, start, end, su, ro="R.204", code="", **kw):
 
 DAY1, DAY2 = 20261209, 20261210
 ENTRIES = [
-    lesson(DAY1, 800, 850, "M"), lesson(DAY1, 850, 940, "M"),          # double lesson -> merged
+    lesson(DAY1, 800, 850, "M"), lesson(DAY1, 850, 940, "M"),          # double lesson -> two rows
     lesson(DAY1, 955, 1045, "PH", code="cancelled"),
     lesson(DAY1, 1050, 1140, "E", ro="R.112", code="irregular", substText="Vertretung"),
     lesson(DAY2, 800, 850, "D"),
@@ -83,8 +105,8 @@ ENTRIES = [
 def test_lessons_merge_and_status():
     rows = timetable.lessons_for_day(ENTRIES, dt.date(2026, 12, 9))
     assert [(r["start"], r["end"], r["subject"], r["status"]) for r in rows] == [
-        ("08:00", "09:40", "M", "normal"), ("09:55", "10:45", "PH", "cancelled"), ("10:50", "11:40", "E", "changed")]
-    assert rows[2]["note"] == "Vertretung" and rows[0]["subject_long"] == "M-lang"
+        ("08:00", "08:50", "M", "normal"), ("08:50", "09:40", "M", "normal"), ("09:55", "10:45", "PH", "cancelled"), ("10:50", "11:40", "E", "changed")]
+    assert rows[3]["note"] == "Vertretung" and rows[0]["subject_long"] == "M-lang"
 
 
 def test_replacement_in_cancelled_slot():
@@ -128,7 +150,7 @@ def test_timetable_fetch_full_flow(fake_session):
     s = fake_session({"jsonrpc.do": rpc})
     c = cfg(webuntis={"server": "neilo.webuntis.com", "school": "evgym", "username": "max", "password": "pw"})
     out = timetable.fetch(s, c, DEFAULT_SETTINGS, NOW)
-    assert out["label"] == "Heute" and out["date"] == "09.12." and len(out["lessons"]) == 3
+    assert out["label"] == "Heute" and out["date"] == "09.12." and len(out["lessons"]) == 4
     assert [call[2]["json"]["method"] for call in s.calls] == ["authenticate", "getTimetable", "logout"]
     assert s.calls[0][1] == "https://neilo.webuntis.com/WebUntis/jsonrpc.do"
 
@@ -182,3 +204,71 @@ def test_moodle_token(fake_session):
 def test_moodle_not_configured(fake_session):
     with pytest.raises(moodle.NotConfigured):
         moodle.fetch(fake_session({}), cfg(), DEFAULT_SETTINGS, NOW)
+
+
+def test_untis_server_accepts_pasted_url():
+    for server in ("evgym.webuntis.com", "https://evgym.webuntis.com/WebUntis/", "  http://evgym.webuntis.com  "):
+        c = timetable.Client(None, {"server": server, "school": "evgym", "username": "u", "password": "p"})
+        assert c.url == "https://evgym.webuntis.com/WebUntis/jsonrpc.do"
+
+
+
+def week_payload(sid):
+    return {"data": {"result": {"data": {
+        "elements": [{"type": 3, "id": 7, "name": "M", "longName": "Mathematik"}, {"type": 3, "id": 8, "name": "PH", "longName": "Physik"},
+                     {"type": 4, "id": 20, "name": "R.204"}, {"type": 4, "id": 21, "name": "R.5"}],
+        "elementPeriods": {str(sid): [
+            {"date": DAY1, "startTime": 800, "endTime": 850, "cellState": "STANDARD",
+             "elements": [{"type": 3, "id": 7, "orgId": 0}, {"type": 4, "id": 20, "orgId": 0}]},
+            {"date": DAY1, "startTime": 855, "endTime": 945, "cellState": "CANCEL",
+             "elements": [{"type": 3, "id": 8, "orgId": 0}, {"type": 4, "id": 20, "orgId": 0}]},
+            {"date": DAY1, "startTime": 1000, "endTime": 1050, "cellState": "ROOMSUBSTITUTION",
+             "elements": [{"type": 3, "id": 7, "orgId": 0}, {"type": 4, "id": 21, "orgId": 20}]},
+        ]}}}}}
+
+
+def test_parent_account_reads_child_timetable(fake_session):
+    def rpc(kw):
+        m = kw["json"]["method"]
+        if m == "authenticate":
+            return {"result": {"sessionId": "x", "personType": 12, "personId": 999}}
+        assert m == "logout", "parent accounts must not call getTimetable"
+        return {"result": None}
+    weeks = []
+
+    def weekly(kw):
+        assert kw["params"]["elementType"] == 5 and kw["params"]["elementId"] == 4711
+        weeks.append(kw["params"]["date"])
+        return week_payload(4711)
+    s = fake_session({
+        "jsonrpc.do": rpc,
+        "token/new": "JWT123",
+        "app/data": lambda kw: (kw["headers"]["Authorization"] == "Bearer JWT123") and {"user": {"students": [
+            {"id": 1, "displayName": "Anna Koch"}, {"id": 4711, "displayName": "David Koch"}]}},
+        "weekly/data": weekly,
+    })
+    c = cfg(webuntis={"server": "https://evgym.webuntis.com/WebUntis/", "school": "evgym", "username": "u", "password": "p", "student": "david"})
+    out = timetable.fetch(s, c, DEFAULT_SETTINGS, NOW)
+    assert weeks == ["2026-12-09", "2026-12-16"]
+    assert s.cookies["schoolname"] == '"_ZXZneW0="'
+    assert [(l["subject"], l["subject_long"], l["status"], l["room"]) for l in out["lessons"]] == [
+        ("M", "Mathematik", "normal", "R.204"), ("PH", "Physik", "cancelled", "R.204"), ("M", "Mathematik", "changed", "R.5")]
+    assert s.calls[1][1] == "https://evgym.webuntis.com/WebUntis/api/token/new"
+
+
+def test_parent_picks_first_child_and_errors_without_children(fake_session):
+    rpc = lambda kw: {"result": {"personType": 12, "personId": 1}} if kw["json"]["method"] == "authenticate" else {"result": None}
+    c = cfg(webuntis={"server": "a", "school": "b", "username": "c", "password": "d"})
+    s = fake_session({"jsonrpc.do": rpc, "token/new": "T", "app/data": {"user": {"students": [{"id": 5, "displayName": "X"}]}},
+                      "weekly/data": week_payload(5)})
+    assert timetable.fetch(s, c, DEFAULT_SETTINGS, NOW)["lessons"][0]["subject"] == "M"
+    s2 = fake_session({"jsonrpc.do": rpc, "token/new": "T", "app/data": {"user": {"students": []}}})
+    with pytest.raises(timetable.UntisError, match="ohne Kinder"):
+        timetable.fetch(s2, c, DEFAULT_SETTINGS, NOW)
+
+
+def test_afternoon_block_keeps_every_period():
+    day = [lesson(DAY1, 1355, 1445, "WE4E", ro="REDVLi"), lesson(DAY1, 1445, 1535, "WE4E", ro="REDVLi"),
+           lesson(DAY1, 1535, 1625, "WE4E", ro="REDVLi")]
+    rows = timetable.lessons_for_day(day, dt.date(2026, 12, 9))
+    assert [r["start"] for r in rows] == ["13:55", "14:45", "15:35"]

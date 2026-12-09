@@ -28,8 +28,9 @@ def client(app):
 
 def test_pages(client):
     assert b"Retro-Infoscreen" in client.get("/").data
-    assert b"SecretThing.exe" in client.get("/settings").data
+    assert b"SECRET THING" in client.get("/settings").data
     assert client.get("/static/display.js").status_code == 200
+    assert client.get("/static/icons.js").status_code == 200
 
 
 def test_data_has_all_modules(client):
@@ -120,3 +121,14 @@ def test_friendly_errors():
     r = requests.Response(); r.status_code = 503
     assert friendly(requests.HTTPError(response=r)) == "Server-Fehler 503"
     assert len(friendly(ValueError("y" * 200))) == 58
+
+
+def test_login_error_backs_off(tmp_path, fake_session):
+    import time
+    from infoscreen import fetcher as fm
+    settings = Settings(tmp_path / "s.json")
+    config = load_config(tmp_path / "missing.toml")
+    config["webuntis"].update(server="x.webuntis.com", school="s", username="u", password="falsch")
+    f = Fetcher(config, settings, session=fake_session({"jsonrpc.do": {"error": {"message": "bad credentials"}}}))
+    assert f.refresh("timetable")["state"] == "error"
+    assert f._due["timetable"] - time.monotonic() > fm.LOGIN_RETRY - 5

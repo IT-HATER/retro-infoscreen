@@ -1,6 +1,6 @@
 # Retro-Infoscreen
 
-Ein alter Röhrenfernseher zeigt automatisch **Wetter**, **Stundenplan (WebUntis)**, **Öffis (Wiener Linien)** und **Moodle-Aufgaben**, jeweils in einem kleinen Fenster im Stil der frühen 2000er. Gesteuert wird alles über eine Einstellungsseite im WLAN. Dazu kommt das **Secret Thing**: Zu einstellbaren Zeiten glitcht das Bild weg, ein Fenster „TripleT.exe“ läuft in die Mitte und zeigt ein eigenes Bild oder GIF als grüne ASCII-Animation.
+Ein alter Röhrenfernseher zeigt im Stil eines alten Bernstein-Monitors (schwarzer Grund, leuchtende Amber-Pixel, Scanlines) mit Pixel-Icons automatisch **Wetter mit stündlicher Vorhersage** (standardmäßig 6–17 Uhr), **Stundenplan (WebUntis)**, **Öffis (Wiener Linien)** und **Moodle-Aufgaben**. Gesteuert wird alles über eine Einstellungsseite im WLAN. Dazu kommt das **Secret Thing**: Zu einstellbaren Zeiten glitcht das Bild weg, ein Fenster „TripleT.exe“ läuft in die Mitte und zeigt ein eigenes Bild oder GIF als ASCII-Animation in Amber.
 
 ```
 Wetter / WebUntis / Wiener Linien / Moodle
@@ -34,7 +34,7 @@ Alles Geheime steht in `config.toml`. Diese Datei kommt nie auf GitHub.
 nano config.toml
 ```
 
-1. **WebUntis:** `server`, `school`, `username` und `password` eintragen. Server und Schulname stehen in der Adresse, wenn du WebUntis im Browser öffnest: `https://SERVER/WebUntis/?school=SCHULNAME`.
+1. **WebUntis:** `server`, `school`, `username` und `password` eintragen. Server und Schulname stehen in der Adresse, wenn du WebUntis im Browser öffnest: `https://SERVER/WebUntis/?school=SCHULNAME`. Auch Eltern-Konten funktionieren: Dann wird automatisch der Stundenplan des Kindes gezeigt. Bei mehreren Kindern unter `student` einen Teil des Namens eintragen.
 2. **Haltestelle:** die StopID suchen und unter `[[wienerlinien.stops]]` als `id` eintragen. Jede Richtung hat eine eigene ID, nimm die mit der richtigen Richtung.
    ```bash
    .venv/bin/python tools/find_stop.py "Meidling Hauptstraße"
@@ -63,7 +63,7 @@ Fernseher auf AV/Video stellen. Rückgängig machen: `sudo bash pi/setup_composi
 Am Handy im selben WLAN öffnen: `http://<IP-des-Pi>:8080/settings` (die IP zeigt das Installationsskript am Ende an, oder `hostname -I`).
 
 - Module ein- und ausschalten und die Reihenfolge ändern
-- Abfahrten pro Linie, ab wann der Stundenplan schon den nächsten Tag zeigt
+- Abfahrten pro Linie, ab wann der Stundenplan schon den nächsten Tag zeigt, Zeitraum der Wettervorhersage
 - **Secret Thing:** an/aus, wie oft, „Jetzt auslösen“, eigenes Bild oder GIF hochladen (wird als ASCII-Animation gezeigt), Hintergrund entfernen, Breite
 - Status jeder Datenquelle und „Daten jetzt neu laden“
 

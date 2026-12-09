@@ -26,6 +26,8 @@ server = ""          # z.B. "neilo.webuntis.com"
 school = ""          # z.B. "evgym"
 username = ""
 password = ""
+# Nur bei einem Eltern-Konto mit mehreren Kindern: Teil des Namens des Kindes
+student = ""
 
 [moodle]
 url = "https://lernplattform.evgym.at"
